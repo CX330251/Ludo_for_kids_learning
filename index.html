@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ludo for Kids</title>
+    <style>
+        :root {
+            --bg-color: #f0f4ff;
+            --panel-bg: #ffffff;
+            --border-color: #333;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: url('assets/background.png') no-repeat center center fixed;
+            background-size: cover;
+            font-family: 'Comic Sans MS', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #game-container {
+            width: 100%;
+            max-width: 1000px;
+            height: 100%;
+            position: relative;
+            box-sizing: border-box;
+            background: rgba(255, 255, 255, 0.2); /* 稍微透明，露出底层背景 */
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        /* 原木色风格面板 */
+        .panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #e2c08d; /* 浅原木色 */
+            border: 8px solid #8d6e63; /* 棕色边框 */
+            border-radius: 15px;
+            padding: 30px;
+            width: 400px;
+            text-align: center;
+            display: none;
+            z-index: 100;
+            color: #3e2723; /* 深棕色文字，确保清晰度 */
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .panel h3 {
+            margin-top: 0;
+            color: #5d4037;
+            font-size: 24px;
+            text-shadow: 1px 1px #fff;
+        }
+        .question-text {
+            font-size: 28px;
+            margin: 20px 0;
+        }
+        .ans-input {
+            width: 80%;
+            padding: 10px;
+            font-size: 20px;
+            border-radius: 10px;
+            border: none;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .btn-wood {
+            background: #8d6e63;
+            color: white;
+            border: 3px solid #3e2723;
+            padding: 10px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .btn-wood:hover {
+            background: #a1887f;
+        }
+        .bottom-bar {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .btn-circle {
+            background: #fff;
+            border: 2px solid var(--border-color);
+            border-radius: 50px;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        /* 商店面板特有样式 */
+        .shop-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+        .shop-item {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .inventory-bar {
+            position: absolute;
+            bottom: 80px;
+            right: 20px;
+            display: flex;
+            gap: 5px;
+        }
+        .card-slot {
+            width: 60px;
+            height: 85px;
+            background: #8d6e63;
+            border: 2px solid #3e2723;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            gap: 5px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+        .card-icon {
+            font-size: 24px;
+        }
+        .card-label {
+            font-size: 10px;
+            font-weight: bold;
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+            width: 100%;
+            padding: 2px 0;
+        }
+        #shop-panel {
+            background: #5d4037;
+            color: #fff;
+            border-color: #3e2723;
+        }
+        #shop-panel h3 {
+            color: #ffd54f;
+            text-shadow: 2px 2px #000;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 规则说明面板 -->
+        <div id="rule-panel" class="panel">
+            <h3>📜 游戏规则</h3>
+            <div style="text-align: left; font-size: 18px; margin-bottom: 20px;">
+                <p>1. 答对问题即可掷骰子移动。</p>
+                <p>2. 普通格子无事发生，特殊格子有惊喜或惩罚。</p>
+                <p>3. 连续答错3次将面临抄写惩罚！</p>
+                <p>4. 先到达终点的玩家获胜！</p>
+            </div>
+            <button class="btn-wood" onclick="closeRulePanel()">准备好了！</button>
+        </div>
+
+        <!-- 目标选择面板 -->
+        <div id="target-panel" class="panel">
+            <h3>🎯 选择生效目标</h3>
+            <div style="display: flex; justify-content: space-around; margin: 20px 0;">
+                <div class="btn-wood" onclick="executeCardEffect('player')" style="font-size: 40px; cursor: pointer;">🐱<br><span style="font-size: 16px;">我自己</span></div>
+                <div class="btn-wood" onclick="executeCardEffect('bot')" style="font-size: 40px; cursor: pointer;">🐶<br><span style="font-size: 16px;">小狗对手</span></div>
+            </div>
+            <button class="btn-wood" onclick="closePanel('target-panel')">取消使用</button>
+        </div>
+
+        <!-- 商店面板 -->
+        <div id="shop-panel" class="panel">
+            <h3>🛒 森林商店</h3>
+            <div id="shop-items" class="shop-list"></div>
+            <button class="btn-wood" onclick="closePanel('shop-panel')">退出商店</button>
+        </div>
+
+        <div id="inventory" class="inventory-bar"></div>
+
+        <!-- 答题面板 -->
+        <div id="question-panel" class="panel">
+            <h3 id="q-type">知识挑战</h3>
+            <div class="question-text" id="q-content">加载中...</div>
+            <input type="text" id="q-input" class="ans-input" placeholder="输入答案">
+            <br>
+            <button class="btn-wood" onclick="submitAnswer()">确认提交</button>
+        </div>
+
+        <!-- 事件提示面板 -->
+        <div id="event-panel" class="panel">
+            <h3 id="event-title">触发事件</h3>
+            <p id="event-desc" style="font-size: 20px;"></p>
+            <button class="btn-wood" onclick="closePanel('event-panel')">我知道了</button>
+        </div>
+
+        <!-- 骰子结果动画占位 -->
+        <div id="dice-result" style="position:absolute; top:20px; left:50%; transform:translateX(-50%); font-size:60px; display:none; text-shadow:2px 2px #fff;">🎲</div>
+
+        <!-- 底部控制栏 -->
+        <div class="bottom-bar">
+            <div class="btn-circle" style="background: #e1f5fe;">我的金币: <span id="coin-count">0</span></div>
+            <div class="btn-circle" style="background: #ffebee;">对手金币: <span id="bot-coin-count">0</span></div>
+            <button class="btn-circle" onclick="openShop()">卡牌商店</button>
+            <button class="btn-circle" id="roll-btn" onclick="startTurn()">投掷骰子</button>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+    <script>
+        function closePanel(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+    </script>
+</body>
+</html>
